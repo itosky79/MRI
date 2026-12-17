@@ -1023,6 +1023,7 @@ body.markOn .mk.smk{display:block}
 .tw{display:inline-block; padding:0 7px; margin:1px 2px; border-radius:7px; border:1.5px solid currentColor; background:var(--panel);
   font-weight:700; line-height:1.5; cursor:pointer; white-space:nowrap}
 .tw:hover{background:var(--fill)}
+.tw.re{border-color:transparent; background:none; padding:0; margin:0 1px; border-radius:0}   /* 同じ札の2回目から：色だけ */
 .tw.m,.tw.m0,.tw.h,.tw.mag,.tw.hyd,.tw.img{color:#11788F} .tw.sig{color:#7E57C9} .tw.pduct{color:#BE3B30}
 .tw.mxy{color:#BE3B30}
 .tw.spins{color:#8A97A1; }
@@ -3903,12 +3904,12 @@ function wellDraw(cv) {
    白質（T1 650・T2 80 ms）で、時間をゆっくり進めて両方の％を出す */
 const TVH = { nm:'縦と横は同時に変わる', hint:'このアプリでは、白質を T1 650 ms・T2 80 ms としています。値は装置や文献で幅があります。縦の M と横の M を足しても、いつも元の長さになるわけではありません。', zone:[1], tg:'横の方がずっと速い', sel:'#stage',
   tag:{ pct:true, pctz:true, tslow:0.3, scope:'縦の M・横の M ＝ M の縦向きの分と横向きの分' },
-  ask:{ q:'横の M がほぼ 0% になったとき、縦の M はどこまで戻っていますか？', opts:['ほぼ 100%', '半分くらい'], ans:1,
-    why:'T1 は T2 よりずっと長いので、縦の M が戻るのは、横の M が減るよりずっと遅くなります。' },
+  ask:{ q:'[[mxy:横の M]]がほぼ 0% になったとき、[[mz:縦の M]]はどこまで戻っていますか？', opts:['ほぼ 100%', '半分くらい'], ans:1,
+    why:'T1 は T2 よりずっと長いので、[[mz:縦の M]]が戻るのは、[[mxy:横の M]]が減るよりずっと遅くなります。' },
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, showComp:true, onlyM:true, seq:'SE', TR:2000, TE:120, T2p:Infinity, tissue:'wm' },
   on:() => { calm(); },
   act:{ label:'90° 倒して、そのまま待つ', fn:() => { calm(); manualPulse(90, 'x', 1.0); }, dur:10000 }, loopGap:3500,   // 終わりの「横は消えたが縦は戻りきっていない」をしばらく見せる
-  text:'倒したあと、縦の M が戻るのと横の M が減るのは同時に進みます。<br>ただし、横の M の方がずっと速く減ります。' };
+  text:'倒したあと、[[mz:縦の M]]が戻るのと[[mxy:横の M]]が減るのは同時に進みます。<br>ただし、[[mxy:横の M]]の方がずっと速く減ります。' };
 const PRIN = [
 /* 全体の地図：① 機械が電流で磁場を作る → ② 水素の M が倒れて回る → ③ 受信コイルに電流（信号）が流れる。
    電磁気のきまりが出てくるのは ①（電流 → 磁場）と ③（磁場の変化 → 電流）だけで、② は水素の話。
@@ -4039,7 +4040,7 @@ L({ nm:'信号の波：高さと周波数', hint:'倒したあとに出るこの
 L({ nm:'T2：横磁化が短くなる', hint:'水素どうしが、互いの小さな磁場で回る速さを少しずつ乱し合うので、横の M が減ります。このため、スピン-スピン緩和とも呼ばれます。', zone:[1], tg:'横の M が減る時間', sel:'#stage',
   tag:{ pct:true, scope:'M ＝ たくさんの水素の合計／横の M ＝ その横向きの分' },
   set:{ quantum:false, manual:false, frame:'rot', view:0, showBody:false, seq:'SE', TR:2000, TE:120, T2p:Infinity, tissue:'wm' },
-  text:'倒したあと、[[mxy:横の M]] も、はじめは速く、だんだんゆっくり短くなります。<br>そこで、37% まで減る時間を T2 と決めています。T2 が長いほど、横の M が長く残る組織です。' +
+  text:'倒したあと、[[mxy:横の M]] も、はじめは速く、だんだんゆっくり短くなります。<br>そこで、37% まで減る時間を T2 と決めています。T2 が長いほど、[[mxy:横の M]]が長く残る組織です。' +
        '<span class="eq">T2 は横緩和時間ともいいます。</span>' }),
 
 L(TVH),
@@ -4067,7 +4068,7 @@ L({ nm:'縦の M と横の M', hint:'縦の M、横の M は、矢印の長さ�
     { label:'M を 45° 倒す', fn:() => { calm(); manualPulse(45, 'y', 2.0); }, dur:6000 },
     { label:'M を 90° 倒す', fn:() => { calm(); manualPulse(90, 'y', 2.5); }, dur:6000 },
   ],
-  text:'斜めに倒れかけた M を、縦の長さ（[[mz:縦の M]]）と横の長さ（[[mxy:横の M]]）に分けて見ます。<br>信号を出すのは横の M です。理由は第3章で見ます。' }),
+  text:'斜めに倒れかけた M を、縦の長さ（[[mz:縦の M]]）と横の長さ（[[mxy:横の M]]）に分けて見ます。<br>信号を出すのは[[mxy:横の M]]です。理由は第3章で見ます。' }),
 
 L({ nm:'T1：縦磁化がもどる', hint:'③の上のグラフで、線の上がり方が組織ごとに違うのは、T1 が違うからです。エネルギーを熱として周りに渡しながら戻るので、スピン-格子緩和とも呼ばれます。値は装置や文献で幅があります。', zone:[1], tg:'縦の M が戻る時間', sel:'#panRel',
   set:{ quantum:false, manual:false, frame:'rot', view:1, showBody:true, seq:'SE', TR:2500, TE:15, T2p:40, tissue:'wm' },
@@ -5687,6 +5688,13 @@ function tutKq(st) {   // 国家試験の問題：出典・問題文・5つの�
     row.appendChild(b);
   });
 }
+/* カードの [[key:言葉]] を、シミュレーターの同じものと同じ色の札にする。同じ札が1枚のカードに何度も出るときは、
+   2回目からは枠を外して色だけにする（枠だらけにしない。でも色はそろえる） */
+let twSeen = new Set();
+const twHtml = s => String(s || '').replace(/\[\[(\w+):([^\]]+)\]\]/g, (_, k, w) => {
+  const re = twSeen.has(k); twSeen.add(k);
+  return '<span class="tw ' + k + (re ? ' re' : '') + '" data-w="' + k + '" role="button" tabindex="0">' + w + '</span>';
+});
 function tutAsk(st) {
   const box = $('tutAskBox'); box.className = 'task'; box.innerHTML = '';
   if (st.kq) { tutKq(st); return; }
@@ -5694,7 +5702,7 @@ function tutAsk(st) {
   const A = st.ask;
   const again = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tagain'; b.textContent = '↻ 見直す';
     b.addEventListener('click', () => tutReplay(st)); return b; };
-  box.innerHTML = '<span class="tq"><span>' + (A.q || '') + '</span></span><span class="topts"></span>';
+  box.innerHTML = '<span class="tq"><span>' + twHtml(A.q) + '</span></span><span class="topts"></span>';
   box.querySelector('.tq').appendChild(again());
   const row = box.querySelector('.topts');
   A.opts.forEach((o, i) => {
@@ -5704,7 +5712,7 @@ function tutAsk(st) {
       tutAsked = true;
       box.innerHTML = '';   // 答えたら問いと選択肢は畳み、正解と理由だけを残す（カードを伸ばして図を隠さない）
       const p = document.createElement('p'); p.className = 'tstat';
-      p.innerHTML = '<b>' + (i === A.ans ? '◯' : '✕') + ' 正解は「' + A.opts[A.ans] + '」。</b>' + A.why;
+      p.innerHTML = '<b>' + (i === A.ans ? '◯' : '✕') + ' 正解は「' + A.opts[A.ans] + '」。</b>' + twHtml(A.why);
       box.appendChild(p); p.appendChild(again());
       $('tutLink').hidden = !st.link;
       const el = st.sel ? document.querySelector(st.sel) : null;
@@ -5744,8 +5752,9 @@ function tutShow() {
   $('tutStep').innerHTML = (st.head || (counted(st) ? chl + k + ' / ' + n : '')) + zone + prog;
   tutCard.style.width = '';
   tutTry(st);
-  tutAsk(st);
-  const wtxt = st.text.replace(/\[\[(\w+):([^\]]+)\]\]/g, '<span class="tw $1" data-w="$1" role="button" tabindex="0">$2</span>');
+  twSeen = new Set();
+  const wtxt = twHtml(st.text);
+  tutAsk(st);   // 問いと答えの色は、本文のあとに付ける（本文で枠つきにした言葉は、ここでは色だけ）
   $('tutText').innerHTML = (st.nm ? '<span class="big">' + (st.kq ? '国家試験に挑戦' : st.nm) + '</span>' : '') + wtxt;
   $('tutLink').innerHTML = st.link ? '<b>画像では</b>' + st.link : '';
   $('tutLink').hidden = !st.link || !!st.ask;   // 予想を聞く手では、答えたあとに出す（先に答えを言わない）
@@ -5912,7 +5921,7 @@ $('tutHint').addEventListener('click', () => {
   const st = tutList[tutI], el = st && st.sel ? document.querySelector(st.sel) : null;
   tutPlace(el); tutFit(el);                        // カードが高くなったぶん、光らせる所が隠れないように合わせ直す
 });
-$('tutText').addEventListener('click', e => { const t = e.target.closest('.tw'); if (t) wFlash(t.dataset.w); });
+['tutText', 'tutAskBox'].forEach(id => $(id).addEventListener('click', e => { const t = e.target.closest('.tw'); if (t) wFlash(t.dataset.w); }));
 $('tutBack').addEventListener('click', tutBack);
 $('tutSkip').addEventListener('click', tutEnd);
 $('bGuide').addEventListener('click', tutStart);
