@@ -3652,7 +3652,7 @@ function drawRel() {
       cx.beginPath(); cx.moveTo(L, y); cx.lineTo(Rr, y); cx.stroke(); cx.setLineDash([]);
       cx.fillStyle = C.dim; cx.textAlign = 'right'; cx.fillText('0', L - 3, y);
     }
-    cx.fillStyle = C.dim; cx.textAlign = 'left'; cx.fillText(ttl, L - 26, r.y0 - 17);
+    cx.fillStyle = C.dim; cx.textAlign = 'left'; cx.fillText(ttl, L - 26, r.y0 - 22);   // 見出しと枠のあいだに、TR・TE・TI の字の段をあける
   };
   frame(top, isIR ? -1 : 0, 1, nar ? '① 縦の M（' + (isIR ? 'TI' : 'TR') + ' まで）'
     : isIR ? '① 反転させた縦の M が TI までにどこまで戻るか' : '① T1：TR のあいだに縦の M がどこまで戻るか');
@@ -3747,7 +3747,11 @@ function drawRel() {
   const vline = (x, y0, y1, nm) => {
     cx.strokeStyle = C.cursor; cx.setLineDash([3, 3]); cx.lineWidth = 1;
     cx.beginPath(); cx.moveTo(x, y0); cx.lineTo(x, y1); cx.stroke(); cx.setLineDash([]);
-    cx.fillStyle = C.cursor; cx.textAlign = x > Rr - 14 ? 'right' : 'center'; cx.fillText(nm, x > Rr - 14 ? x - 3 : x, y0 - 1);   // 右端では、名前の列にはみ出さないよう左へ寄せる
+    /* 字は枠の外（見出しとのあいだの段）に、白い地を敷いて書く。枠の中には入れないので、+1 まで戻った線とも重ならない。
+       右端では、名前の列にはみ出さないよう左へ寄せる */
+    const tw = cx.measureText(nm).width + 8, tx = x > Rr - 14 ? x - tw + 4 : x - tw / 2, ty = y0 - 8;
+    cx.fillStyle = C.tagbg; cx.fillRect(tx, ty - 6, tw, 12);
+    cx.fillStyle = C.cursor; cx.textAlign = 'left'; cx.fillText(nm, tx + 4, ty);
   };
   vline(Math.min(X1(sampT), Rr), top.y0, top.y1, isIR ? 'TI' : 'TR');
   vline(Math.min(X2(P.TE), Rr), bot.y0, bot.y1, 'TE');
@@ -3769,7 +3773,7 @@ function drawRel() {
   /* いまの時刻（②の赤い線と同じ時刻）。上は 90°（IR は反転の 180°）から、下は 90° からの時間 */
   const now = (x, r) => {
     cx.strokeStyle = C.cursor; cx.lineWidth = 1.6; cx.setLineDash([]);
-    cx.beginPath(); cx.moveTo(x, r.y0 - 2); cx.lineTo(x, r.y1); cx.stroke();
+    cx.beginPath(); cx.moveTo(x, r.y0); cx.lineTo(x, r.y1); cx.stroke();   // 枠の上の TR・TE の字にかけない
   };
   const t1 = R.t, t2 = isIR ? R.t - P.TI : R.t;
   if (t1 >= 0 && t1 <= tmax1) {
