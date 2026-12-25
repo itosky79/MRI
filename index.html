@@ -157,11 +157,12 @@ body.detached .railbar{display:flex; cursor:move; touch-action:none}
 .lab.axis{color:var(--dim); background:none; border:none; font-family:var(--mono); font-size:12.5px; letter-spacing:.04em}
 .lab.m{color:var(--selT); border-color:var(--labMline); background:var(--labMbg)}
 /* 札の字の色は、指している物（3D の矢印）とカードの札と同じ色にする */
-.lab.cz{color:#1C8A5C} .lab.cxy{color:#BE3B30} .lab.cfl{color:#7E57C9} .lab.cb0{color:#4E7083} .lab.cz i,.lab.cxy i,.lab.cfl i,.lab.cb0 i{color:inherit}
+.lab.axis.cb0{background:var(--tagbg); border-radius:6px}   /* 「磁場 1.5 T」などの字を、後ろの矢印や軌跡の線から浮かせる */
+.lab.cm{color:#11788F} .lab.cz{color:#1C8A5C} .lab.cxy{color:#BE3B30} .lab.cfl{color:#7E57C9} .lab.cb0{color:#4E7083} .lab.cz i,.lab.cxy i,.lab.cfl i,.lab.cb0 i{color:inherit}
 .lab i{font-style:normal; font-size:12.5px; color:var(--muted); margin-right:5px}
 .lab b{font-weight:700; font-size:15px; letter-spacing:.02em}
 .key[hidden]{display:none}
-.lab.rf{color:var(--rfText2); border-color:var(--rfLine); background:var(--rfLabBg)}
+.lab.rf{color:#A3700F; border-color:var(--rfLine); background:var(--rfLabBg)}
 
 /* ---------- 画像パネル ---------- */
 #imgbox{
@@ -1032,7 +1033,7 @@ body.markOn .mk.smk{display:block}
 .tw.b0{color:#4E7083}
 .tw.coil{color:#5E7386}
 .tw.flux{color:#7E57C9}
-.tw.wire{color:#5E7386} .tw.ang,.tw.echo{color:#11788F} .tw.fan{color:#5E7386} .tw.frame,.tw.relw,.tw.thick{color:#11788F} .tw.water,.tw.duct,.tw.bile{color:#2563EB} .tw.cur{color:#2F4C5D}
+.tw.wire{color:#5E7386} .tw.ang,.tw.echo{color:#11788F} .tw.fan{color:#5E7386} .tw.frame,.tw.relw,.tw.thick{color:#11788F} .tw.water,.tw.duct,.tw.bile{color:#2563EB} .tw.fat{color:#B83280} .tw.les{color:#7C8B1E} .tw.liv{color:#8B5E3C} .tw.cur{color:#2F4C5D}
 .ttext b .tw{background:var(--panel)}
 .lab.flash{box-shadow:0 0 0 3px rgba(17,120,143,.5); font-weight:700}
 /* アプリ全体を大きくしたのに合わせて、学習タブの一覧・説明も1段上げる */
@@ -2952,14 +2953,14 @@ function mkLab(key, cls) {
   d.className = 'lab' + (cls ? ' ' + cls : '');
   labelBox.appendChild(d); LABS[key] = d; return d;
 }
-['z', 'x', 'y'].forEach(k => mkLab(k, 'axis'));
-mkLab('b0', 'axis cb0'); mkLab('m', 'm'); mkLab('b1', 'rf');
+['z', 'x', 'y'].forEach(k => mkLab(k, k === 'z' ? 'axis cb0' : 'axis'));   // z の札は B₀ の向きなので B₀ の色
+mkLab('b0', 'axis cb0'); mkLab('m', 'm cm'); mkLab('b1', 'rf');
 mkLab('mz', 'm cz'); mkLab('mxy', 'm cxy'); mkLab('vox', 'axis'); mkLab('slice', 'rf');
-mkLab('coil', 'axis'); mkLab('cur', 'axis'); mkLab('flux', 'm cfl'); mkLab('m0', 'm');
-mkLab('hcone', 'm'); mkLab('rmMri', 'axis'); mkLab('rmBed', 'axis');
+mkLab('coil', 'axis'); mkLab('cur', 'axis'); mkLab('flux', 'm cfl'); mkLab('m0', 'm cm');
+mkLab('hcone', 'm cm'); mkLab('rmMri', 'axis'); mkLab('rmBed', 'axis');
 mkLab('cmp0', 'm'); mkLab('cmp1', 'm'); mkLab('cmp2', 'm');
-mkLab('ang', 'm'); mkLab('fan', 'axis'); mkLab('echo', 'm'); mkLab('fBrain', 'axis'); mkLab('fVox', 'm'); mkLab('slThick', 'rf');
-mkLab('gL', 'axis'); mkLab('gR', 'axis'); mkLab('gT', 'axis'); mkLab('gB', 'axis'); mkLab('gOn', 'axis'); mkLab('mag', 'm'); mkLab('boreB0', 'axis cb0'); mkLab('boreW', 'axis'); mkLab('slHead', 'axis'); mkLab('slFoot', 'axis'); mkLab('slFreq', 'axis'); mkLab('slBand', 'rf');
+mkLab('ang', 'm'); mkLab('fan', 'axis'); mkLab('echo', 'm'); mkLab('fBrain', 'axis'); mkLab('fVox', 'm cm'); mkLab('slThick', 'rf');
+mkLab('gL', 'axis'); mkLab('gR', 'axis'); mkLab('gT', 'axis'); mkLab('gB', 'axis'); mkLab('gOn', 'axis'); mkLab('mag', 'm cm'); mkLab('boreB0', 'axis cb0'); mkLab('boreW', 'axis'); mkLab('slHead', 'axis'); mkLab('slFoot', 'axis'); mkLab('slFreq', 'axis'); mkLab('slBand', 'rf');
 ['fat', 'wm', 'gm', 'csf', 'les'].forEach(id => mkLab('ta_' + id, 'm ta'));
 const _p = new THREE.Vector3();
 let labW = 0, labH = 0;   // 3D の大きさ（1コマに1回だけ測る）
@@ -3014,7 +3015,7 @@ const WFL = {};
 const WKEYS = ['m', 'm0', 'mz', 'mxy', 'spins', 'rf', 'b0', 'flux', 'cur', 'hyd', 'sig', 'mag', 'h', 'coil', 'band', 'wire', 'ang', 'fan', 'echo', 'thick'];
 const WLAB = { m:['m', 'fVox'], hyd:['m'], h:['hcone'], sig:['coil'], m0:['m0'], mz:['mz'], mxy:['mxy'], rf:['b1'], b0:['z', 'boreB0'], coil:['coil'], flux:['flux'], cur:['cur'], mag:['mag'], band:['slBand'],
   wire:['boreW'], ang:['ang'], fan:['fan'], echo:['echo'], thick:['slThick'] };
-const WDOM = { frame:'#frameSeg', relw:'#relW', img:'#imgbox', water:'#mkW', duct:'#mkB, #mkP', bile:'#mkG' };   // 画面の部品（ボタンや印）を光らせる
+const WDOM = { les:'#mkL', frame:'#frameSeg', relw:'#relW', img:'#imgbox', water:'#mkW', duct:'#mkB, #mkP', bile:'#mkG' };   // 画面の部品（ボタンや印）を光らせる
 function wFlash(k) {
   if (WDOM[k]) {
     document.querySelectorAll(WDOM[k]).forEach(e => { e.classList.add('wflash'); setTimeout(() => e.classList.remove('wflash'), 1800); });
@@ -3238,7 +3239,7 @@ function updateScene(dt) {
       const gv = Math.round(255 * Math.pow(Math.min(1, imgSig(t) / (cmpMax * 1.04)), 0.92));   // 画像での明るさ（右の組織の四角と同じ）
       fadeHtml += '<span style="opacity:' + Math.max(0.4, w).toFixed(2) + '"><i style="background:' + tcol(t) + '"></i>' + t.nm.replace(/（.*）/, '') +
         '<em class="sw" style="background:rgb(' + gv + ',' + gv + ',' + gv + ')"></em></span>';
-      cmpLab[k] = over ? null : [rx * off, ry * off, '<b>' + t.nm.replace(/（.*）/, '') + '</b>' +   // 重ねたときは、名前はスライダーの目盛りに出す
+      cmpLab[k] = over ? null : [rx * off, ry * off, '<b style="color:' + tcol(t) + '">' + t.nm.replace(/（.*）/, '') + '</b>' +   // 名前は、その組織の矢印と同じ色   // 重ねたときは、名前はスライダーの目盛りに出す
         '<span class="sw" style="background:rgb(' + gv + ',' + gv + ',' + gv + ')"></span>' + (smallScr ? '' : '<i>画像の明るさ</i>'), 0, 1];
     });
     if (P.cmpLay === 'over') { const el = $('cmpFadeL'); if (el._h !== fadeHtml) { el._h = fadeHtml; el.innerHTML = fadeHtml; } }
@@ -3343,7 +3344,7 @@ function updateScene(dt) {
   for (const t of tisArr) {
     const n = bankM(BANKS[BANK_IDS.indexOf(t.id)]), w = t.hold.position;
     place('ta_' + t.id, w.x + headGrp.position.x, w.y + headGrp.position.y, w.z + headGrp.position.z + 6.5,   // 断面に重ねず、少し上に出す（場所は固定、矢印が倒れても動かない）
-      '<i>' + TIS[TIX[t.id]].nm.replace(/（.*）/, '') + '</i>' + (P.nameOnly ? '' : '<b>' +
+      '<i style="color:' + tcol(TIS[TIX[t.id]]) + '">' + TIS[TIX[t.id]].nm.replace(/（.*）/, '') + '</i>' + (P.nameOnly ? '' : '<b>' +
       (Math.hypot(n[0], n[1]) * TIS[TIX[t.id]].PD).toFixed(2) + '</b>'), P.showLab && far && t.hold.visible && !P.nameOnly && !P.bore);
   }
   place('slice', 0, 0, 0, '', false);
@@ -3958,7 +3959,7 @@ L({ nm:'脳のどこにも M がある', hint:'矢印1本は、ボクセル1つ�
    √(90² + off²) = 360 → off ≈ 349°）。そのあいだ M は最大で約 29°しか倒れない */
 L({ nm:'共鳴：リズムが合うと倒れる', hint:'電波は、電気と磁気が細かく向きを変えながら進む波です。MRI で M を倒すのは、そのうちの磁気、つまり磁場の方です。装置の作り方で、この磁場が横の面の中を回るようにしています。', zone:[0, 1], tg:'回る速さが合うと倒れる', sel:'#stage',
   tag:{ rf:'RFパルスの磁場', scope:'太い矢印 M ＝ たくさんの水素の合計' },
-  ask:{ q:'速さのずれた電波を当てると、M はどうなりますか？', opts:['同じように倒れる', '少し揺れるだけ'], ans:1,
+  ask:{ q:'速さのずれた電波を当てると、[[m:M]] はどうなりますか？', opts:['同じように倒れる', '少し揺れるだけ'], ans:1,
     why:'速さがずれると、押す向きがだんだん変わって、押したり引いたりになるので、倒れきらず少し揺れるだけです。' },
   set:{ quantum:false, manual:true, frame:'lab', view:0, showBody:false, showComp:false, onlyM:true, tissue:'csf', T2p:Infinity },
   on:() => { calm(); },
@@ -3967,8 +3968,8 @@ L({ nm:'共鳴：リズムが合うと倒れる', hint:'電波は、電気と磁
     { label:'同じ速さの電波を当てる', fn:() => { calm(); labPhase = ctrl.th + Math.PI / 2 - 0.85 * P.spd * (P.B0 / 1.5) * 2.0; manualPulse(90, 'x', 4.0); }, dur:6000 },
     { label:'速さのずれた電波を当てる', fn:() => { calm(); manualPulse(90, 'x', 4.0, Math.sqrt(360 * 360 - 90 * 90)); } },
   ],
-  text:'M と同じ速さで回る磁場を横から当てると、M から見て、いつも同じ向きから押され続けるので、M は少しずつ倒れます。これを共鳴といいます。<br>' +
-       'この回る磁場は、電波を短く当てて作ります。RF は電波、パルスは「短く1回」という意味で、合わせて [[rf:RFパルス]] といいます。' +
+  text:'[[m:M]] と同じ速さで[[rf:回る磁場]]を横から当てると、[[m:M]] から見て、いつも同じ向きから押され続けるので、[[m:M]] は少しずつ倒れます。これを共鳴といいます。<br>' +
+       'この[[rf:回る磁場]]は、電波を短く当てて作ります。RF は電波、パルスは「短く1回」という意味で、合わせて [[rf:RFパルス]] といいます。' +
        '<span class="eq">M が1秒間に回る回数を、共鳴周波数（ラーモア周波数）といいます。磁場を2倍にすると2倍になり、1.5 T では約6400万回です。</span>' }),
 
 L({ nm:'RFパルスで倒す', hint:'M と一緒に回って見る見方を、回転座標系といいます。実際の M は、そのあいだも1秒に約6400万回の速さで回っています。', zone:[0, 1], tg:'強く長く当てるほど深く倒れる', sel:'#stage',
@@ -3978,7 +3979,7 @@ L({ nm:'RFパルスで倒す', hint:'M と一緒に回って見る見方を、�
     { label:'外から見る：らせんを描いて倒れる', fn:() => { calm(); applySet({ frame:'lab' }); manualPulse(90, 'x', 4.0); }, dur:6000 },
     { label:'M と一緒に回って見る：まっすぐ倒れる', fn:() => { calm(); applySet({ frame:'rot' }); manualPulse(90, 'x', 3.2); }, dur:5000 },
   ],
-  text:'M は回りながら倒れるので、外から見ると、らせんを描きます。M と一緒に回りながら見ると、まっすぐ倒れて見えます。<br>このあとは、ほとんどこの見方で描きます。' +
+  text:'[[m:M]] は回りながら倒れるので、外から見ると、らせんを描きます。[[m:M]] と一緒に回りながら見ると、まっすぐ倒れて見えます。<br>このあとは、ほとんどこの見方で描きます。' +
        '<span class="eq">倒れる角度をフリップ角といい、RF パルスを強く、長く当てるほど大きくなります。RF パルスの磁場は、M をそろえている強い磁場よりずっと弱いものです。</span>' }),
 
 L({ nm:'電流が磁場を作る（電磁石）', hint:'右ねじの法則：電流の向きに右ねじを回すと、ねじの進む向きが磁場の向きです。MRI の強い磁場 B₀ も、RF パルスも、傾斜磁場も、電線に流す電流で作ります。', tg:'電流 → 磁場', sel:'#stage',
@@ -4003,25 +4004,25 @@ L({ nm:'歳差運動：首を振って回る', hint:'傾けたコマが倒れず
   on:() => { calm(); pulse(35, 'x'); },
   act:{ label:'磁場を 1.5 → 3.0 T に強くする', fn:() => { P.B0 = 3; precB0 = true; }, dur:8000 },
   autoAt:8000,   // はじめに 1.5 T で1周するのを見てから強くする
-  text:'磁場の中で少し傾いたプロトンは、コマのように首を振って回ります。これを歳差運動といい、M も同じように回ります。<br>磁場を2倍に強くすると、回る速さも2倍になります。' }),
+  text:'磁場の中で少し傾いた[[h:プロトン]]は、コマのように首を振って回ります。これを歳差運動といい、M も同じように回ります。<br>磁場を2倍に強くすると、回る速さも2倍になります。' }),
 
 L({ nm:'電磁誘導：変化が電気を生む', hint:'自転車のライトの発電機と同じです。磁石が動いている間だけライトがつき、止まると消えます。', zone:[2], tg:'磁場が変わると電流', sel:'#stage',
   tag:{ scope:'太い矢印 ＝ 磁石／紫の矢印 ＝ 輪を通る磁場' },
-  ask:{ q:'磁石が止まると、電流はどうなりますか？', opts:['流れ続ける', '止まる'], ans:1, why:'輪を通る磁場が変わらなくなると、電流は流れません。' },
+  ask:{ q:'[[mag:磁石]]が止まると、電流はどうなりますか？', opts:['流れ続ける', '止まる'], ans:1, why:'輪を通る磁場が変わらなくなると、電流は流れません。' },
   set:{ quantum:false, manual:true, frame:'lab', view:0, showBody:false, coil:true, induct:true, showComp:false, tissue:'csf', T2p:Infinity },
   on:() => { calm(); IND.y = IND.yT = -12; IND.dphi = 0; IND.phi = indPhi(IND.y); },
   acts:[
     { label:'磁石を近づける', fn:() => { IND.yT = -5; } },
     { label:'磁石を遠ざける', fn:() => { IND.yT = -12; } },
   ],
-  text:'[[mag:磁石]]を動かして輪を通る磁場が変わると、変わっている間だけ電流が流れます。これが電磁誘導です。' }),
+  text:'[[mag:磁石]]を動かして[[flux:輪を通る磁場]]が変わると、変わっている間だけ電流が流れます。これが電磁誘導です。' }),
 
 L({ nm:'回る M でコイルに電流が流れる', hint:'止まった磁石からは電気は起きません。M を横に倒して回すと、M は回る磁石、つまり発電機になります。', zone:[2], tg:'これが MRI の信号', sel:'#stage',
   tag:{ scope:'太い矢印 M ＝ たくさんの水素の合計' },
   set:{ quantum:false, manual:true, frame:'lab', view:0, showBody:false, coil:true, tissue:'csf', T2p:Infinity },
   on:() => { calm(); },
   act:{ label:'M を倒す', fn:() => { calm(); later(() => manualPulse(90, 'x', 1.2), 300); } },
-  text:'この輪は信号を受け取る電線で、受信コイルといいます。M が上を向いている間は、輪を通る磁場が変わらないので、電流は流れません。<br>M を倒して回すと、[[flux:輪を通る磁場]]が変わり続けて電流が流れます。これが MRI の信号です。' }),
+  text:'この輪は信号を受け取る電線で、受信コイルといいます。[[m:M]] が上を向いている間は、[[flux:輪を通る磁場]]が変わらないので、電流は流れません。<br>[[m:M]] を倒して回すと、[[flux:輪を通る磁場]]が変わり続けて電流が流れます。これが MRI の信号です。' }),
 
 /* 第3章の終わり：スピンの話（倒す・回る・T2*）と、第4章の画像化（周波数で場所を見分ける）をつなぐ */
 L({ nm:'信号の波：高さと周波数', hint:'倒したあとに出るこの信号を FID、自由誘導減衰といいます。実際の周波数は 1.5 T で約 64 MHz、1秒に約6400万回ゆれる波ですが、画面ではとても遅くしています。', zone:[2], tg:'波の高さと細かさ', sel:'#stage',
@@ -4035,7 +4036,7 @@ L({ nm:'信号の波：高さと周波数', hint:'倒したあとに出るこの
   ],
   text:'コイルの電流を時間に沿って描くと、波になります。' +
        '<canvas class="fs" id="sgCv" width="440" height="170"></canvas>' +
-       '波の高さは横の M の長さで、波の細かさは M の回る速さ、つまり周波数で決まります。<br>次の章では、この周波数で、どこからの信号かを見分けます。' }),
+       '波の高さは横の M の長さで、波の細かさは [[m:M]] の回る速さ、つまり周波数で決まります。<br>次の章では、この周波数で、どこからの信号かを見分けます。' }),
 
 L({ nm:'T2：横磁化が短くなる', hint:'水素どうしが、互いの小さな磁場で回る速さを少しずつ乱し合うので、横の M が減ります。このため、スピン-スピン緩和とも呼ばれます。', zone:[1], tg:'横の M が減る時間', sel:'#stage',
   tag:{ pct:true, scope:'M ＝ たくさんの水素の合計／横の M ＝ その横向きの分' },
@@ -4097,7 +4098,7 @@ L({ nm:'井戸とバケツで考える TR と TE', tg:'汲む間隔と、測る�
 L({ nm:'矢印から画像へ', hint:'「組織ごとに塗ってみる」を押すと、右の表の明るさで、脳の画像が組織ごとに塗られていきます。', tg:'横の M と水素の量で明るさが決まる', sel:'#panBridge', blk:'nearest',
   set:{ quantum:false, manual:false, frame:'rot', view:1, showBody:true, seq:'SE', TR:2500, TE:15, T2p:40 },
   act:{ label:'組織ごとに塗ってみる', fn:() => paintDemo(), dur:6500 },
-  text:'画像の明るさは、倒したときの横の M の長さと、その場所にある水素の量で決まります。' }),
+  text:'画像の明るさは、倒したときの[[mxy:横の M]]の長さと、その場所にある水素の量で決まります。' }),
 
 L({ nm:'TR：次に倒すまでの待ち時間', hint:'③の上のグラフで、TR の縦の線が左へ動きます。そのとき、脳脊髄液の線はまだ低いところにあります。', tg:'T1 の差をつける', sel:'#panRel',
   tag:{ mark:true },
@@ -4155,13 +4156,13 @@ L({ nm:'FLAIR：水の信号を消す', hint:'画像の「水」の印のとこ�
   set:{ quantum:false, manual:false, frame:'rot', view:1, showBody:true, seq:'IR', TR:4000, TE:60, TI:180, T2p:40 },
   on:() => { if (!lesOn) $('bLes').click(); },   // 文で「病変が浮かぶ」と言うので、病変を入れておく
   act:{ label:'FLAIR（TI 2400 ms）に切り替える', fn:() => applySet(pre('flair'), true) },
-  text:'TI を約 2400 ms にすると、[[water:脳脊髄液]]のように自由に動ける水（自由水）が黒く消え、そばの病変が白く浮かびます。<br>この撮り方を FLAIR といいます。' }),
+  text:'TI を約 2400 ms にすると、[[water:脳脊髄液]]のように自由に動ける水（自由水）が黒く消え、そばの[[les:病変]]が白く浮かびます。<br>この撮り方を FLAIR といいます。' }),
 
 L({ nm:'強いT2強調：水の信号だけを残す', hint:'右の画像は、体を前から見た腹部の模式図です。TE の間に、肝臓の横の M だけが消えます。', tg:'TE をうんと長く', sel:'#imgbox',
   tag:{ gb:true, scope:'左の矢印 ＝ 肝臓の M／右の矢印 ＝ 胆汁の M' },
   set:{ quantum:false, manual:false, frame:'rot', view:1, showBody:false, region:'abd', sl:{ ori:'cor', pos:2 }, seq:'SE', TR:6000, TE:100, T2p:40, tissue:'wat', cmp:['liv', 'wat'], cmpLay:'side' },
   act:{ label:'TE を 100 → 800 ms にする', fn:() => applySet({ TE:800 }, true) },
-  text:'画像を腹部に変えます。TE をうんと長くすると、T2 の短い肝臓は黒くなり、<br>T2 の長い[[bile:胆汁などの水]]だけが白く残ります。' }),
+  text:'画像を腹部に変えます。TE をうんと長くすると、T2 の短い[[liv:肝臓]]は黒くなり、<br>T2 の長い[[bile:胆汁などの水]]だけが白く残ります。' }),
 
 L({ nm:'MIP：重ねて1枚にする', hint:'胆管と膵管をこうして写す検査を MRCP といいます。板を厚くするほど管が長くつながりますが、胃や腸の水も重なって写ります。「詳細」で結石の模型を入れて比べられます。', tg:'いちばん明るい所を集める', sel:'#imgbox',
   tag:{ duct:true, big:true },
@@ -4442,7 +4443,7 @@ L({ nm:'傾斜磁場：場所で磁場の強さを変える', hint:'傾斜磁場
   set:SLSET,
   on:() => { calm(); slabInit({ g:0, fc:0, hw:0.5 }); },
   act:{ label:'傾斜磁場をかける', fn:() => { slabSet({ g:1 }); } },
-  text:'強い磁場に、場所によって強さが少しずつ違う磁場を重ねます。これを傾斜磁場といいます。<br>磁場が強い所ほど M は速く回るので、場所ごとに回る速さ、つまり周波数が変わります。' +
+  text:'強い磁場に、場所によって強さが少しずつ違う磁場を重ねます。これを傾斜磁場といいます。<br>磁場が強い所ほど [[m:M]] は速く回るので、場所ごとに回る速さ、つまり周波数が変わります。' +
        '<span class="eq">傾斜磁場を作るコイルは、電流を入れるたびに揺れて、撮影中の規則的な大きな音になります。</span>' }),
 
 L({ nm:'スライス選択：1枚だけ倒す', hint:'オレンジの帯が、当てる電波の周波数の範囲です。帯に入った層だけが倒れます。', zone:[0, 1], tg:'傾斜磁場 ＋ 共鳴', sel:'#stage',
@@ -4452,7 +4453,7 @@ L({ nm:'スライス選択：1枚だけ倒す', hint:'オレンジの帯が、�
     { label:'傾斜なしで電波を当てる', fn:() => { slabInit({ g:0, fc:0, hw:0.5 }); slabRF(); } },
     { label:'傾斜をかけて電波を当てる', fn:() => { slabSet({ g:1 }); later(slabRF, 1300); }, dur:4500 },
   ],
-  text:'傾斜をかけると、層ごとに M の回る速さが変わります。そこへ[[band:ある範囲の周波数]]の電波を当てると、速さが合う層だけが共鳴して倒れます。<br>この1枚をスライスといいます。' }),
+  text:'傾斜をかけると、層ごとに [[m:M]] の回る速さが変わります。そこへ[[band:ある範囲の周波数]]の電波を当てると、速さが合う層だけが共鳴して倒れます。<br>この1枚をスライスといいます。' }),
 
 L({ nm:'スライスの位置と厚さ', hint:'オレンジの帯が動くと選ばれる層が動き、帯が太くなると選ばれる層が増えます。', zone:[0, 1], tg:'電波の範囲と傾斜で厚さが決まる', sel:'#stage',
   set:SLSET,
@@ -4462,14 +4463,14 @@ L({ nm:'スライスの位置と厚さ', hint:'オレンジの帯が動くと選
     { label:'周波数の範囲を広げる', fn:() => { slabSet({ hw:1.5 }); later(slabRF, 1300); } },
     { label:'傾斜を急にする', fn:() => { slabSet({ g:2 }); later(slabRF, 1300); } },
   ],
-  text:'電波の周波数の真ん中を変えると、倒れる層の位置が動きます。周波数の範囲を広げると厚く、傾斜を急にすると薄くなります。' +
+  text:'電波の周波数の真ん中を変えると、倒れる層の位置が動きます。[[band:周波数の範囲]]を広げると厚く、傾斜を急にすると薄くなります。' +
        '<span class="eq">周波数の範囲を帯域幅といいます。</span>' }),
 
 L({ nm:'周波数エンコード：横は回る速さで', hint:'合唱で、列ごとに声の高さを変えて歌ってもらうと、声の高さでどの列か分かります。', zone:[0, 2], tg:'読んでいる間に左右の傾斜', sel:'#stage',
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
   on:() => { calm(); gridInit(); },
   act:{ label:'左右に傾斜をかける（読んでいる間）', fn:() => { GRID.gx = 1; } },
-  text:'信号を読む（受け取る）間に、左右の傾斜をかけます。すると列ごとに M の回る速さ、つまり周波数が変わります。<br>周波数で横の位置を見分けるので、周波数エンコードといいます。' }),
+  text:'信号を読む（受け取る）間に、左右の傾斜をかけます。すると列ごとに [[m:M]] の回る速さ、つまり周波数が変わります。<br>周波数で横の位置を見分けるので、周波数エンコードといいます。' }),
 
 L({ nm:'周波数に分ける：信号から列の明るさへ', hint:'周波数ごとの強さに分ける計算を、フーリエ変換といいます。和音を聞いて、どの高さの音がどれくらいの強さで鳴っているかを聞き分けるのと同じです。傾斜がないと、どの列も同じ高さの音になるので、混ざると見分けられません。', zone:[2], tg:'1回の信号 → 列ごとの明るさ', map:true,
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
@@ -4481,7 +4482,7 @@ L({ nm:'周波数に分ける：信号から列の明るさへ', hint:'周波数
   ], loopGap:4000,
   text:'コイルには、列ごとに周波数の違う波が混ざって届きます。これを周波数ごとに分けます。' +
        '<canvas class="fs" id="fsCv" width="440" height="410"></canvas>' +
-       '分けた強さが、その列の M の大きさ、つまり画像の明るさです。<br>1回の信号では列ごとの明るさしか分からないので、行は次の位相エンコードで見分けます。' }),
+       '分けた強さが、その列の [[m:M]] の大きさ、つまり画像の明るさです。<br>1回の信号では列ごとの明るさしか分からないので、行は次の位相エンコードで見分けます。' }),
 
 L({ nm:'位相エンコード：縦は角度のずれで', hint:'時計の針を、行ごとに少しずつ進めておくイメージです。同じ速さで回っても、針のずれで行が分かります。', zone:[0, 1], tg:'読む前に一瞬だけ上下の傾斜', sel:'#stage',
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
@@ -4490,7 +4491,7 @@ L({ nm:'位相エンコード：縦は角度のずれで', hint:'時計の針を
     { label:'上下に一瞬だけ傾斜をかける', fn:() => { gridInit(); gridPhase(1); } },
     { label:'強さを変えて、もう一度', fn:() => { gridInit(); gridPhase(2); } },
   ],
-  text:'読む前に、上下の傾斜を一瞬だけかけます。その一瞬だけ行ごとに回る速さが違うので、傾斜を止めたあとも、行ごとに M の角度のずれが残ります。<br>この角度のずれを位相といい、位相で行を見分けるので、位相エンコードといいます。' }),
+  text:'読む前に、上下の傾斜を一瞬だけかけます。その一瞬だけ行ごとに回る速さが違うので、傾斜を止めたあとも、行ごとに [[m:M]] の角度のずれが残ります。<br>この角度のずれを位相といい、位相で行を見分けるので、位相エンコードといいます。' }),
 
 L({ nm:'5×5 の小さな画像で通してみる', hint:'矢印は、90° 倒したあとの横の M を真上から見たものです。くり返すたびに行ごとの角度のずれ方が変わるので、5回分を合わせると、どの行の M かが計算で分かります。', zone:[2], tg:'5回くり返す → 5行 → 画像', map:true,
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
@@ -4582,7 +4583,7 @@ L({ nm:'水の白黒が逆になる理由', hint:'T1強調では上のグラフ�
     { label:'T1強調にする', fn:() => applySet(pre('t1'), true) },
     { label:'T2強調にする', fn:() => applySet(pre('t2'), true) },
   ],
-  text:'T1強調では、縦の M の戻りが遅い脳脊髄液は暗く、戻りが速い脂肪がいちばん明るく写ります。<br>T2強調では、横の M の減りが遅い脳脊髄液がいちばん明るく写ります。' }),
+  text:'T1強調では、縦の M の戻りが遅い[[water:脳脊髄液]]は暗く、戻りが速い[[fat:脂肪]]がいちばん明るく写ります。<br>T2強調では、横の M の減りが遅い[[water:脳脊髄液]]がいちばん明るく写ります。' }),
 L({ nm:'1枚の画像ができるまで', hint:'②の図の「位相」の段は、くり返すたびに強さを変えます。256 回くり返すと、k 空間が 256 行そろいます。', tg:'倒す → 読む を何百回も', sel:'#panSeq',
   tag:{ pe:true },
   set:{ quantum:false, manual:false, frame:'rot', view:1, showBody:true, seq:'SE', TR:500, TE:15, T2p:40 },
@@ -5688,11 +5689,11 @@ function tutKq(st) {   // 国家試験の問題：出典・問題文・5つの�
     row.appendChild(b);
   });
 }
-/* カードの [[key:言葉]] を、シミュレーターの同じものと同じ色の札にする。同じ札が1枚のカードに何度も出るときは、
-   2回目からは枠を外して色だけにする（枠だらけにしない。でも色はそろえる） */
+/* カードの [[key:言葉]] を、シミュレーターの同じものと同じ色の札にする。
+   同じ札（種類も字も同じ）が1枚のカードに何度も出るときは、2回目からは枠を外して色だけにする（枠だらけにしない。でも色はそろえる） */
 let twSeen = new Set();
 const twHtml = s => String(s || '').replace(/\[\[(\w+):([^\]]+)\]\]/g, (_, k, w) => {
-  const re = twSeen.has(k); twSeen.add(k);
+  const id = k + '|' + w, re = twSeen.has(id); twSeen.add(id);
   return '<span class="tw ' + k + (re ? ' re' : '') + '" data-w="' + k + '" role="button" tabindex="0">' + w + '</span>';
 });
 function tutAsk(st) {
