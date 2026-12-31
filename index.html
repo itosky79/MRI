@@ -4327,14 +4327,15 @@ function t5Run() {   // 5回くり返す：1回ごとに、行ごとの角度を
     if (tok !== T5.tok || !$('t5Cv')) return;
     if (i >= 5) { T5.run = false; T5.angT = 0; t5Anim(); return; }
     T5.run = true; T5.p = i - 2; T5.angT = 2 * Math.PI * T5.p / 5; t5Anim();
-    learnTm.push(setTimeout(() => { if (tok !== T5.tok) return; T5.rows = i + 1; t5Draw(); learnTm.push(setTimeout(() => one(i + 1), 450)); }, 700));
+    /* ずれていく矢印と、短くなる「足した矢印」を見てから、表の行が埋まる（速いと見えないので、1回 2 秒） */
+    learnTm.push(setTimeout(() => { if (tok !== T5.tok) return; T5.rows = i + 1; t5Draw(); learnTm.push(setTimeout(() => one(i + 1), 600)); }, 1400));
   };
   one(0);
 }
 function t5Fourier() { T5.img = 1; t5Draw(); }
 function t5Anim() {
   cancelAnimationFrame(T5.raf);
-  const go = () => { T5.ang += (T5.angT - T5.ang) * 0.15; t5Draw(); if (Math.abs(T5.angT - T5.ang) > 0.01) T5.raf = requestAnimationFrame(go); else { T5.ang = T5.angT; t5Draw(); } };
+  const go = () => { T5.ang += (T5.angT - T5.ang) * 0.07; t5Draw(); if (Math.abs(T5.angT - T5.ang) > 0.01) T5.raf = requestAnimationFrame(go); else { T5.ang = T5.angT; t5Draw(); } };
   go();
 }
 function t5Draw() {
@@ -4368,7 +4369,24 @@ function t5Draw() {
   const cur = T5.run ? T5.p + 2 : -1;                   // いま埋めている行に枠
   if (cur >= 0 && cur < 5) { x.strokeStyle = ink; x.lineWidth = 3; x.strokeRect(236, 40 + cur * cs, G, cs); }   // 枠は濃い灰色（青緑は M にだけ）
   x.fillStyle = ink; x.fillText(T5.rows + ' / 5 行', 236 + G / 2, 40 + G + 20);
+  const showImg = cv.dataset.img === '1';
   if (T5.run) { x.fillStyle = dim; x.fillText((T5.p + 3) + ' 回目：行ごとのずれ ' + ['−2', '−1', '0', '+1', '+2'][T5.p + 2], 14 + G / 2, 40 + G + 20); }
+  if (!showImg) {
+    /* 左下：25 個の M を全部足した矢印（＝その回の信号の大きさ）。ずれが大きいほど打ち消し合って短くなる */
+    let sx = 0, sy = 0, tot = 0;
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { const v = T5.m[r][c], a = T5.ang * (r - 2); sx += v * Math.sin(a); sy += v * Math.cos(a); tot += v; }
+    const cx = 14 + G / 2, cy = 40 + G + 115, Lm = 52, dx = sx / tot * Lm, dy = -sy / tot * Lm, len = Math.hypot(dx, dy);
+    x.fillStyle = dim; x.fillText('全部の M を足すと', cx, 40 + G + 50);
+    if (len > 2) {
+      x.strokeStyle = teal; x.fillStyle = teal; x.lineWidth = 6;
+      x.beginPath(); x.moveTo(cx - dx, cy - dy); x.lineTo(cx + dx, cy + dy); x.stroke();
+      const hx = dx / len, hy = dy / len, h = 13;
+      x.beginPath(); x.moveTo(cx + dx + hx * 3, cy + dy + hy * 3); x.lineTo(cx + dx - hx * h + hy * h * 0.7, cy + dy - hy * h - hx * h * 0.7); x.lineTo(cx + dx - hx * h - hy * h * 0.7, cy + dy - hy * h + hx * h * 0.7); x.closePath(); x.fill();
+    } else { x.fillStyle = teal; x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.fill(); }
+    if (len < 14) { x.fillStyle = ink; x.fillText('ほぼ 0', cx + 48, cy); }   // 矢印が小さすぎて見えないときは、字で言う
+    x.fillStyle = ink; x.fillText('＝ この回の信号の大きさ', cx, 40 + G + 192);
+    return;
+  }
   /* 下：フーリエ変換で戻した画像 */
   x.fillStyle = dim; x.fillText('↓ フーリエ変換', 236 + G / 2, 40 + G + 52);
   const img = T5.img ? t5Recon() : null;
@@ -4493,22 +4511,26 @@ L({ nm:'位相エンコード：縦は角度のずれで', hint:'時計の針を
   ],
   text:'読む前に、上下の傾斜を一瞬だけかけます。その一瞬だけ行ごとに回る速さが違うので、傾斜を止めたあとも、行ごとに [[m:M]] の角度のずれが残ります。<br>この角度のずれを位相といい、位相で行を見分けるので、位相エンコードといいます。' }),
 
-L({ nm:'5×5 の小さな画像で通してみる', hint:'矢印は、90° 倒したあとの横の M を真上から見たものです。くり返すたびに行ごとの角度のずれ方が変わるので、5回分を合わせると、どの行の M かが計算で分かります。', zone:[2], tg:'5回くり返す → 5行 → 画像', map:true,
+L({ nm:'k 空間：ずらし方を変えて何回も読む', hint:'矢印は、倒したあとの横の M を真上から見たものです。表の1行の5マスは、読んでいる間に5回測った信号の大きさです。読む間は左右の傾斜で列ごとのずれも増えていくので、マスごとに列のずれ方が違います。', zone:[2], tg:'5回くり返す → 表の5行', map:true,
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
   on:() => { calm(); gridInit(); later(t5Init, 60); },
-  acts:[
-    { label:'位相エンコードを変えて5回くり返す', fn:() => t5Run(), dur:6800 },
-    { label:'フーリエ変換で画像にする', fn:() => t5Fourier(), dur:3000 },
-  ], loopGap:4000,
-  text:'1回読んだ信号を、表の1行として書きとめます。この表を k 空間といいます。<br>位相エンコードの強さを変えて5回くり返すと、5行がそろいます。' +
-       '<canvas class="fs" id="t5Cv" width="440" height="550"></canvas>' +
-       '混ざった波を分ける計算、フーリエ変換をすると、M の大きさの並び、つまり画像に戻ります。' }),
+  act:{ label:'ずらし方を変えて5回読む', fn:() => t5Run(), dur:10500 }, loopGap:3500,
+  text:'1回の信号には全部の行の [[m:M]] が足されて入るので、行ごとのずらし方（位相エンコードの強さ）を変えながら、くり返し読みます。<br>読んだ信号は、1回ごとに表の1行として書きとめます。この表を k 空間といいます。' +
+       '<canvas class="fs" id="t5Cv" width="440" height="440"></canvas>' +
+       '<span class="eq">ずれがない真ん中の回は M がそろうので、足した信号がいちばん大きく、表の真ん中がいちばん明るくなります。</span>' }),
 
-L({ nm:'k 空間：脳の画像で1行ずつ埋める', hint:'上から順に埋めていくと、真ん中の行が入ったところで急に画像らしくなります。その理由は次の手で見ます。256 行の画像なら、「倒す → 読む」を 256 回くり返します。', zone:[2], tg:'くり返すたびに1行', map:true,
+L({ nm:'フーリエ変換：表から画像に戻す', hint:'たとえば5人の体重を、台に乗る組み合わせを変えて5回量れば、1人ずつの体重が計算で分かります。k 空間の5行も、ずらし方という組み合わせを変えて5回量った合計です。', zone:[2], tg:'k 空間 → 画像', map:true,
+  set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
+  on:() => { calm(); gridInit(); later(() => { t5Init(); T5.rows = 5; t5Draw(); }, 60); },
+  act:{ label:'フーリエ変換で画像にする', fn:() => { T5.img = 0; t5Draw(); later(t5Fourier, 900); }, dur:4200 }, loopGap:2500,
+  text:'5回、ずらし方を変えて足し合わせたので、逆にたどれば、どのマスの [[m:M]] がどれだけだったかが計算で分かります。<br>この計算をフーリエ変換といい、k 空間の表が画像に戻ります。' +
+       '<canvas class="fs" id="t5Cv" data-img="1" width="440" height="560"></canvas>' }),
+
+L({ nm:'k 空間：脳の画像で1行ずつ埋める', hint:'256 行の画像なら、「倒す → 読む」を 256 回くり返します。上の行から順に埋めているので、真ん中の行は半分ほど進んだところで入ります。', zone:[2], tg:'くり返すたびに1行', map:true,
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:true, nameOnly:true, showComp:false, tissue:'wm', seq:'SE', TR:2500, TE:15, T2p:40 },   // 後ろは「どのボクセルにも M」の絵だけにして、組織の札を出さない
   on:() => { calm(); later(kFillInit, 60); },
   act:{ label:'1行ずつ埋める', fn:() => kFillRun(), dur:5200 }, loopGap:4500,   // できあがった画像をしばらく見せてから、もう一度
-  text:'実際の画像も同じで、くり返すたびに k 空間が1行ずつ埋まります。' +
+  text:'実際の画像も同じで、くり返すたびに k 空間が1行ずつ埋まります。<br>真ん中の行はずれが小さく信号が大きいので、そこが入ると急に画像らしくなります。' +
        '<span class="kpair"><span><canvas id="kCv" width="256" height="256" style="width:150px"></canvas><b id="kRows">0 / 256 行</b></span>' +
        '<span><canvas id="kImg" width="176" height="208" style="width:127px"></canvas>画像</span></span>' }),
 
@@ -4520,7 +4542,7 @@ L({ nm:'k 空間：中心と外側', hint:'中心だけ残すとぼやけ、外�
     { label:'外側だけ残す', fn:() => kShow('o') },
     { label:'ぜんぶ使う', fn:() => kShow('all') },
   ],
-  text:'k 空間の中心は明暗を、外側は輪郭を決めています。' +
+  text:'k 空間の中心はずれが小さく、[[m:M]] がそろって足される分なので、全体の明暗が決まります。<br>外側はずれが大きく、明るさが平らな所は打ち消し合うので、明るさが急に変わる所、つまり輪郭だけが残ります。' +
        '<span class="kpair"><span><canvas id="kCv" width="256" height="256" style="width:150px"></canvas>k 空間</span>' +
        '<span><canvas id="kImg" width="176" height="208" style="width:127px"></canvas>画像</span></span>' }),
 
@@ -4608,7 +4630,7 @@ const CHAPTERS = [
   { no:'第3章', need:'第1・2章', nm:'装置の中の電気と磁気', goal:'装置は電流で強い磁場を作る。逆に、回る M は受信コイルに電流を起こし、それが信号になる。',
     steps:['電流が磁場を作る（電磁石）', '静磁場 B₀ の向き', '電磁誘導：変化が電気を生む', '回る M でコイルに電流が流れる', '信号の波：高さと周波数'] },
   { no:'第4章', need:'第1〜3章', nm:'どこからの信号かを見分ける', goal:'場所ごとに M の回る速さと向きを変えて、どこからの信号かを見分け、画像を作る。',
-    steps:['脳のどこにも M がある', '傾斜磁場：場所で磁場の強さを変える', 'スライス選択：1枚だけ倒す', 'スライスの位置と厚さ', '周波数エンコード：横は回る速さで', '周波数に分ける：信号から列の明るさへ', '位相エンコード：縦は角度のずれで', '5×5 の小さな画像で通してみる', 'k 空間：脳の画像で1行ずつ埋める', 'k 空間：中心と外側', '国家試験：第72回（2020年）午前 問10', '国家試験：第74回（2022年）午後 問12'] },
+    steps:['脳のどこにも M がある', '傾斜磁場：場所で磁場の強さを変える', 'スライス選択：1枚だけ倒す', 'スライスの位置と厚さ', '周波数エンコード：横は回る速さで', '周波数に分ける：信号から列の明るさへ', '位相エンコード：縦は角度のずれで', 'k 空間：ずらし方を変えて何回も読む', 'フーリエ変換：表から画像に戻す', 'k 空間：脳の画像で1行ずつ埋める', 'k 空間：中心と外側', '国家試験：第72回（2020年）午前 問10', '国家試験：第74回（2022年）午後 問12'] },
   { no:'第5章', need:'第1・2章。「1枚の画像ができるまで」と GRE は第4章も', nm:'撮り方で明るさが変わる', goal:'くり返しの間隔や、倒してから読むまでの時間で、組織ごとの明るさの差が決まる。序章の答えもここで出る。',
     steps:['1枚の画像ができるまで', 'スピンエコー：180°で呼びもどす', 'GRE：180° を使わない', '撮像時間：加算回数と高速 SE', '矢印から画像へ', 'TR：次に倒すまでの待ち時間', 'TE：倒してから読むまで', '水の白黒が逆になる理由', 'やってみよう：水を脳より暗くする',
       '国家試験：第65回（2013年）午前 問32', '国家試験：第66回（2014年）午前 問30'] },
@@ -5044,7 +5066,7 @@ $('modeTabs').addEventListener('click', e => {
 const CHKEY = 'mri-chapters-done-v8';   // 章の並びを変えたので、前の記録は使わない   // 章の並びを変えたので、前の記録（章の番号）は使わない
 let chDoneSet = new Set();
 try { chDoneSet = new Set(JSON.parse(localStorage.getItem(CHKEY) || '[]')); } catch (e) { }
-const RESKEY = 'mri-resume-v6';   // 最後に見た章と手（章の途中から続けられるように）
+const RESKEY = 'mri-resume-v7';   // 最後に見た章と手（章の途中から続けられるように）
 let resume = null;
 try { resume = JSON.parse(localStorage.getItem(RESKEY) || 'null'); } catch (e) { }
 function saveResume(c, i) {
@@ -5131,7 +5153,7 @@ const GLOSS = [
     ['スライス選択・帯域幅', '傾斜磁場と共鳴で1枚の断面だけを倒す。厚さ ＝ 電波の帯域幅 ÷ 傾斜の強さ。', 'スライスの位置と厚さ'],
     ['周波数エンコード', '読んでいる間に傾斜をかけ、音の高さ（周波数）で一方向の位置を見分ける。', '周波数エンコード'],
     ['位相エンコード', '読む前に一瞬だけ傾斜をかけ、角度のずれ（位相）でもう一方向の位置を見分ける。', '位相エンコード'],
-    ['k 空間・フーリエ変換', '1回の信号を1行ずつ書き込んだ表と、それを画像に変える計算。中心は明暗、外側は輪郭を決める。', '5×5'],
+    ['k 空間・フーリエ変換', '1回の信号を1行ずつ書き込んだ表と、それを画像に変える計算。中心は明暗、外側は輪郭を決める。', 'k 空間：ずらし'],
   ]],
   ['撮り方で明るさが変わる（第5章）', [
     ['撮像時間', 'TR × 位相エンコード数 × 加算回数。高速 SE ではエコートレイン数で割る。', '1枚の画像'],
