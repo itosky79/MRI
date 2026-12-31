@@ -4242,7 +4242,10 @@ function kDraw(keep, ring, fix) {
     kx.font = 'bold 21px sans-serif'; kx.fillStyle = '#E5ECF1'; kx.textAlign = 'center';
     kx.fillText('中心', KN / 2, KN / 2 - KS.R0 * 1.15 - 8); kx.fillText('外側', KN / 2, KN - 14);
   }
-  /* 右：残した分だけで画像に戻す（逆 FFT の大きさ） */
+  return kReconTo(ic, keep, fix);
+}
+/* 残した点（keep）だけで画像に戻して（逆 FFT の大きさ）、canvas に描く。fix：明るさの基準 */
+function kReconTo(ic, keep, fix) {
   const re = new Float64Array(KN * KN), im = new Float64Array(KN * KN);
   for (let v = 0; v < KN; v++) for (let u = 0; u < KN; u++) if (keep(u, v)) { const k = v * KN + u; re[k] = KS.re[k]; im[k] = KS.im[k]; }
   fft2(re, im, true);
@@ -4254,6 +4257,89 @@ function kDraw(keep, ring, fix) {
   ix.putImageData(id, 0, 0);
   return m2;
 }
+/* ---------- しま模様：k 空間の1点 ＝ しま模様1つ ----------
+   点 (ku, kv)（中心からの位置）のしま模様は cos(2π(ku·x + kv·y)/KN + φ)。中心からの距離が細かさ（画像の幅に何本入るか）、
+   点の方向がしまの向き。φ は k 空間の値の位相（画像の中でのしまの位置）。本当は複素数の波だが、見せるのは実部（濃淡）だけ */
+function kStripe(cv, ku, kv, ph) {
+  if (!cv) return;
+  const x = cv.getContext('2d'), d = x.createImageData(cv.width, cv.height);
+  const ox = (KN - IW) >> 1, oy = (KN - IH) >> 1, sx = IW / cv.width, sy = IH / cv.height;
+  for (let j = 0; j < cv.height; j++) for (let i = 0; i < cv.width; i++) {
+    const X = ox + i * sx, Y = oy + j * sy;
+    const g = ku || kv ? Math.round(127.5 + 112 * Math.cos(2 * Math.PI * (ku * X + kv * Y) / KN + (ph || 0))) : 150, o = (j * cv.width + i) * 4;   // 中心はしまなし（一様な灰色）
+    d.data[o] = d.data[o + 1] = d.data[o + 2] = g; d.data[o + 3] = 255;
+  }
+  x.putImageData(d, 0, 0);
+}
+const kIdx = (ku, kv) => ((kv + KN) % KN) * KN + (ku + KN) % KN;   // 中心からの位置 → FFT の番号
+/* 画像はしま模様の重ね合わせ：太いしま（中心）から順に重ねていき、画像がくっきりしていくのを見せる */
+const KB = { tok:0, R:[0, 1, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36, 48, 64, 90, 128] };
+function kbInit() {
+  kPrep(); KS.full = kReconTo($('kbImg'), () => true);
+  const ic = $('kbImg'); if (ic) { const x = ic.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, ic.width, ic.height); }
+  const sc = $('kbStr'); if (sc) { const x = sc.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, sc.width, sc.height); }
+  const n = $('kbN'); if (n) n.textContent = '重ねた数：0 個';
+}
+function kbRun() {
+  const tok = ++KB.tok;
+  const one = i => {
+    if (tok !== KB.tok || !$('kbImg')) return;
+    if (i >= KB.R.length) return;
+    const r = KB.R[i], r0 = i ? KB.R[i - 1] : -1;
+    /* いま足した輪の中で、いちばん強いしま模様を左に出す */
+    let best = -1, bu = 0, bv = 0, cnt = 0;
+    for (let v = 0; v < KN; v++) for (let u = 0; u < KN; u++) {
+      const ku = kFreq(u), kv = kFreq(v), rr = Math.hypot(ku, kv);
+      if (rr <= r) cnt++;
+      if (rr <= r && rr > r0) { const k = v * KN + u, m = Math.hypot(KS.re[k], KS.im[k]); if (m > best) { best = m; bu = ku; bv = kv; } }
+    }
+    const k = kIdx(bu, bv);
+    kStripe($('kbStr'), bu, bv, Math.atan2(KS.im[k], KS.re[k]));
+    kReconTo($('kbImg'), (u, v) => Math.hypot(kFreq(u), kFreq(v)) <= r, KS.full);
+    const n = $('kbN'); if (n) n.textContent = '重ねた数：' + cnt.toLocaleString() + ' 個';
+    learnTm.push(setTimeout(() => one(i + 1), i < 4 ? 1100 : 650));   // はじめの数枚はゆっくり（1つ足すごとの変化が大きい）
+  };
+  one(0);
+}
+/* k 空間はしま模様の一覧表：k 空間の点を選ぶと、その点のしま模様を出す。押しても選べる */
+const KM = { tok:0, u:0, v:0, tour:[[0, 0], [2, 0], [0, 3], [5, 5], [16, 0], [0, 30], [-45, 45]] };
+function kmDraw() {
+  const kc = $('kCv'); if (!kc || !KS.re) return;
+  const kx = kc.getContext('2d'), kd = kx.createImageData(KN, KN);
+  let mx = 0; const lg = new Float64Array(KN * KN);
+  for (let k = 0; k < KN * KN; k++) { lg[k] = Math.log(1 + Math.hypot(KS.re[k], KS.im[k])); if (lg[k] > mx) mx = lg[k]; }
+  for (let v = 0; v < KN; v++) for (let u = 0; u < KN; u++) {
+    const sx = (u + KN / 2) % KN, sy = (v + KN / 2) % KN, o = (sy * KN + sx) * 4, g = Math.pow(lg[v * KN + u] / mx, 1.6) * 255;
+    kd.data[o] = kd.data[o + 1] = kd.data[o + 2] = g; kd.data[o + 3] = 255;
+  }
+  kx.putImageData(kd, 0, 0);
+  const px = KN / 2 + KM.u, py = KN / 2 + KM.v;           // 選んだ点に印（中心からの線も引いて、距離と方向を見せる）
+  kx.strokeStyle = '#E5ECF1'; kx.lineWidth = 2; kx.setLineDash([4, 4]);
+  kx.beginPath(); kx.moveTo(KN / 2, KN / 2); kx.lineTo(px, py); kx.stroke(); kx.setLineDash([]);
+  kx.lineWidth = 3; kx.beginPath(); kx.arc(px, py, 9, 0, 7); kx.stroke();
+  const k = kIdx(KM.u, KM.v);
+  kStripe($('kmStr'), KM.u, KM.v, Math.atan2(KS.im[k], KS.re[k]));
+  const n = Math.hypot(KM.u, KM.v), t = $('kmN');   // 選んだ点の場所を、ことばで言う
+  if (t) t.textContent = n < 0.5 ? 'いまの点：中心 ＝ しまなし（全体の明るさ）' : n <= 8 ? 'いまの点：中心の近く ＝ 太いしま' : n <= 30 ? 'いまの点：中ほど ＝ 中くらいのしま' : 'いまの点：外側 ＝ 細いしま';
+}
+function kmSet(u, v) { KM.u = u; KM.v = v; kmDraw(); }
+function kmInit() {
+  kPrep(); KM.u = KM.v = 0; kmDraw();
+  const kc = $('kCv');
+  if (kc && !kc.dataset.pick) {
+    kc.dataset.pick = '1'; kc.style.cursor = 'crosshair';
+    kc.addEventListener('pointerdown', e => {   // 押した点のしま模様を出す（自動の案内は止める）
+      const r = kc.getBoundingClientRect();
+      KM.tok++; tutAutoStop();
+      kmSet(Math.round((e.clientX - r.left) / r.width * KN - KN / 2), Math.round((e.clientY - r.top) / r.height * KN - KN / 2));
+    });
+  }
+}
+function kmTour() {
+  const tok = ++KM.tok;
+  KM.tour.forEach(([u, v], i) => learnTm.push(setTimeout(() => { if (tok === KM.tok) kmSet(u, v); }, i * 1500)));
+}
+
 /* k 空間を上の行から1行ずつ埋めていき、埋まった行だけで画像に戻す（1回のくり返し ＝ 1行） */
 let kFillTok = 0;
 function kFillInit() {
@@ -4511,26 +4597,43 @@ L({ nm:'位相エンコード：縦は角度のずれで', hint:'時計の針を
   ],
   text:'読む前に、上下の傾斜を一瞬だけかけます。その一瞬だけ行ごとに回る速さが違うので、傾斜を止めたあとも、行ごとに [[m:M]] の角度のずれが残ります。<br>この角度のずれを位相といい、位相で行を見分けるので、位相エンコードといいます。' }),
 
-L({ nm:'k 空間：ずらし方を変えて何回も読む', hint:'矢印は、倒したあとの横の M を真上から見たものです。表の1行の5マスは、読んでいる間に5回測った信号の大きさです。読む間は左右の傾斜で列ごとのずれも増えていくので、マスごとに列のずれ方が違います。', zone:[2], tg:'5回くり返す → 表の5行', map:true,
+L({ nm:'画像は しま模様の重ね合わせ', hint:'左は、いま重ねたしま模様のうち、いちばん濃いものです。はじめは太いしまで、だんだん細いしまになります。', zone:[2], tg:'しま模様を重ねると画像になる', map:true,
+  set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:true, nameOnly:true, showComp:false, tissue:'wm', seq:'SE', TR:2500, TE:15, T2p:40 },
+  on:() => { calm(); later(kbInit, 60); },
+  act:{ label:'しま模様を重ねていく', fn:() => kbRun(), dur:11500 }, loopGap:3500,
+  text:'どんな画像も、太さと向きの違うしま模様を、濃さを変えて重ねると作れます。<br>重ねるしま模様を増やすほど、画像がくっきりしてきます。' +
+       '<span class="kpair"><span><canvas id="kbStr" width="176" height="208" style="width:127px"></canvas>重ねたしま模様</span>' +
+       '<span><canvas id="kbImg" width="176" height="208" style="width:127px"></canvas><span id="kbN">重ねた数：0 個</span></span></span>' }),
+
+L({ nm:'k 空間：しま模様の一覧表', hint:'k 空間の図を押すと、その点のしま模様が出ます。中心の近くと、端のほうを押し比べてみてください。', zone:[2], tg:'1点 ＝ しま模様1つ', map:true,
+  set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:true, nameOnly:true, showComp:false, tissue:'wm', seq:'SE', TR:2500, TE:15, T2p:40 },
+  on:() => { calm(); later(kmInit, 60); },
+  act:{ label:'k 空間の点を順に選ぶ', fn:() => kmTour(), dur:10500 }, loopGap:2500,
+  text:'k 空間は、しま模様の一覧表です。1点がしま模様1つで、中心から遠いほど細いしま、点の方向がしまの向きです。<br>点の明るさは、画像にそのしま模様がどれだけ含まれるかを表します。' +
+       '<span class="kpair"><span><canvas id="kCv" width="256" height="256" style="width:150px"></canvas>k 空間（押せます）</span>' +
+       '<span><canvas id="kmStr" width="176" height="208" style="width:127px"></canvas>その点のしま模様</span></span>' +
+       '<span class="eq" id="kmN"></span>' }),
+
+L({ nm:'k 空間：傾斜でしま模様を作って測る', hint:'矢印は、倒したあとの横の M を真上から見たものです。表の1行の5マスは、読んでいる間に5回測った信号です。読む間は左右の傾斜で、列ごとのずれ（横向きのしま）も増えていきます。', zone:[2], tg:'1回読む → 表の1行', map:true,
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
   on:() => { calm(); gridInit(); later(t5Init, 60); },
-  act:{ label:'ずらし方を変えて5回読む', fn:() => t5Run(), dur:10500 }, loopGap:3500,
-  text:'1回の信号には全部の行の [[m:M]] が足されて入るので、行ごとのずらし方（位相エンコードの強さ）を変えながら、くり返し読みます。<br>読んだ信号は、1回ごとに表の1行として書きとめます。この表を k 空間といいます。' +
+  act:{ label:'しま模様を変えて5回読む', fn:() => t5Run(), dur:10500 }, loopGap:3500,
+  text:'傾斜をかけると、[[m:M]] の向きが行ごとにずれて、向きのしま模様になります。全部の [[m:M]] を足した信号が、そのしま模様の量、つまり k 空間の1点です。<br>傾斜の強さ（しまの細かさ）を変えて読むたびに、表の1行が埋まります。' +
        '<canvas class="fs" id="t5Cv" width="440" height="440"></canvas>' +
-       '<span class="eq">ずれがない真ん中の回は M がそろうので、足した信号がいちばん大きく、表の真ん中がいちばん明るくなります。</span>' }),
+       '<span class="eq">ずれがない回は M がそろうので、足した信号がいちばん大きく、表の真ん中がいちばん明るくなります。</span>' }),
 
-L({ nm:'フーリエ変換：表から画像に戻す', hint:'たとえば5人の体重を、台に乗る組み合わせを変えて5回量れば、1人ずつの体重が計算で分かります。k 空間の5行も、ずらし方という組み合わせを変えて5回量った合計です。', zone:[2], tg:'k 空間 → 画像', map:true,
+L({ nm:'フーリエ変換：しま模様を重ねて画像に戻す', hint:'「画像はしま模様の重ね合わせ」の手で見たのと同じことを、測った表を使って行います。', zone:[2], tg:'k 空間 → 画像', map:true,
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:false, grid:true, showComp:false },
   on:() => { calm(); gridInit(); later(() => { t5Init(); T5.rows = 5; t5Draw(); }, 60); },
   act:{ label:'フーリエ変換で画像にする', fn:() => { T5.img = 0; t5Draw(); later(t5Fourier, 900); }, dur:4200 }, loopGap:2500,
-  text:'5回、ずらし方を変えて足し合わせたので、逆にたどれば、どのマスの [[m:M]] がどれだけだったかが計算で分かります。<br>この計算をフーリエ変換といい、k 空間の表が画像に戻ります。' +
+  text:'k 空間の1点1点のしま模様を、測った量の濃さで全部重ねると、画像に戻ります。<br>この計算をフーリエ変換といいます。' +
        '<canvas class="fs" id="t5Cv" data-img="1" width="440" height="560"></canvas>' }),
 
 L({ nm:'k 空間：脳の画像で1行ずつ埋める', hint:'256 行の画像なら、「倒す → 読む」を 256 回くり返します。上の行から順に埋めているので、真ん中の行は半分ほど進んだところで入ります。', zone:[2], tg:'くり返すたびに1行', map:true,
   set:{ quantum:false, manual:true, frame:'rot', view:0, showBody:true, nameOnly:true, showComp:false, tissue:'wm', seq:'SE', TR:2500, TE:15, T2p:40 },   // 後ろは「どのボクセルにも M」の絵だけにして、組織の札を出さない
   on:() => { calm(); later(kFillInit, 60); },
   act:{ label:'1行ずつ埋める', fn:() => kFillRun(), dur:5200 }, loopGap:4500,   // できあがった画像をしばらく見せてから、もう一度
-  text:'実際の画像も同じで、くり返すたびに k 空間が1行ずつ埋まります。<br>真ん中の行はずれが小さく信号が大きいので、そこが入ると急に画像らしくなります。' +
+  text:'実際の画像も同じで、くり返すたびに k 空間が1行ずつ埋まります。<br>真ん中の行は太いしまの分で、量がいちばん多いので、そこが入ると急に画像らしくなります。' +
        '<span class="kpair"><span><canvas id="kCv" width="256" height="256" style="width:150px"></canvas><b id="kRows">0 / 256 行</b></span>' +
        '<span><canvas id="kImg" width="176" height="208" style="width:127px"></canvas>画像</span></span>' }),
 
@@ -4542,7 +4645,7 @@ L({ nm:'k 空間：中心と外側', hint:'中心だけ残すとぼやけ、外�
     { label:'外側だけ残す', fn:() => kShow('o') },
     { label:'ぜんぶ使う', fn:() => kShow('all') },
   ],
-  text:'k 空間の中心はずれが小さく、[[m:M]] がそろって足される分なので、全体の明暗が決まります。<br>外側はずれが大きく、明るさが平らな所は打ち消し合うので、明るさが急に変わる所、つまり輪郭だけが残ります。' +
+  text:'k 空間の中心は太いしまの分なので、大まかな明暗が決まります。<br>外側は細いしまの分なので、輪郭など細かい所が決まります。' +
        '<span class="kpair"><span><canvas id="kCv" width="256" height="256" style="width:150px"></canvas>k 空間</span>' +
        '<span><canvas id="kImg" width="176" height="208" style="width:127px"></canvas>画像</span></span>' }),
 
@@ -4630,7 +4733,7 @@ const CHAPTERS = [
   { no:'第3章', need:'第1・2章', nm:'装置の中の電気と磁気', goal:'装置は電流で強い磁場を作る。逆に、回る M は受信コイルに電流を起こし、それが信号になる。',
     steps:['電流が磁場を作る（電磁石）', '静磁場 B₀ の向き', '電磁誘導：変化が電気を生む', '回る M でコイルに電流が流れる', '信号の波：高さと周波数'] },
   { no:'第4章', need:'第1〜3章', nm:'どこからの信号かを見分ける', goal:'場所ごとに M の回る速さと向きを変えて、どこからの信号かを見分け、画像を作る。',
-    steps:['脳のどこにも M がある', '傾斜磁場：場所で磁場の強さを変える', 'スライス選択：1枚だけ倒す', 'スライスの位置と厚さ', '周波数エンコード：横は回る速さで', '周波数に分ける：信号から列の明るさへ', '位相エンコード：縦は角度のずれで', 'k 空間：ずらし方を変えて何回も読む', 'フーリエ変換：表から画像に戻す', 'k 空間：脳の画像で1行ずつ埋める', 'k 空間：中心と外側', '国家試験：第72回（2020年）午前 問10', '国家試験：第74回（2022年）午後 問12'] },
+    steps:['脳のどこにも M がある', '傾斜磁場：場所で磁場の強さを変える', 'スライス選択：1枚だけ倒す', 'スライスの位置と厚さ', '周波数エンコード：横は回る速さで', '周波数に分ける：信号から列の明るさへ', '位相エンコード：縦は角度のずれで', '画像は しま模様の重ね合わせ', 'k 空間：しま模様の一覧表', 'k 空間：傾斜でしま模様を作って測る', 'フーリエ変換：しま模様を重ねて画像に戻す', 'k 空間：脳の画像で1行ずつ埋める', 'k 空間：中心と外側', '国家試験：第72回（2020年）午前 問10', '国家試験：第74回（2022年）午後 問12'] },
   { no:'第5章', need:'第1・2章。「1枚の画像ができるまで」と GRE は第4章も', nm:'撮り方で明るさが変わる', goal:'くり返しの間隔や、倒してから読むまでの時間で、組織ごとの明るさの差が決まる。序章の答えもここで出る。',
     steps:['1枚の画像ができるまで', 'スピンエコー：180°で呼びもどす', 'GRE：180° を使わない', '撮像時間：加算回数と高速 SE', '矢印から画像へ', 'TR：次に倒すまでの待ち時間', 'TE：倒してから読むまで', '水の白黒が逆になる理由', 'やってみよう：水を脳より暗くする',
       '国家試験：第65回（2013年）午前 問32', '国家試験：第66回（2014年）午前 問30'] },
@@ -5066,7 +5169,7 @@ $('modeTabs').addEventListener('click', e => {
 const CHKEY = 'mri-chapters-done-v8';   // 章の並びを変えたので、前の記録は使わない   // 章の並びを変えたので、前の記録（章の番号）は使わない
 let chDoneSet = new Set();
 try { chDoneSet = new Set(JSON.parse(localStorage.getItem(CHKEY) || '[]')); } catch (e) { }
-const RESKEY = 'mri-resume-v7';   // 最後に見た章と手（章の途中から続けられるように）
+const RESKEY = 'mri-resume-v8';   // 最後に見た章と手（章の途中から続けられるように）
 let resume = null;
 try { resume = JSON.parse(localStorage.getItem(RESKEY) || 'null'); } catch (e) { }
 function saveResume(c, i) {
@@ -5153,7 +5256,7 @@ const GLOSS = [
     ['スライス選択・帯域幅', '傾斜磁場と共鳴で1枚の断面だけを倒す。厚さ ＝ 電波の帯域幅 ÷ 傾斜の強さ。', 'スライスの位置と厚さ'],
     ['周波数エンコード', '読んでいる間に傾斜をかけ、音の高さ（周波数）で一方向の位置を見分ける。', '周波数エンコード'],
     ['位相エンコード', '読む前に一瞬だけ傾斜をかけ、角度のずれ（位相）でもう一方向の位置を見分ける。', '位相エンコード'],
-    ['k 空間・フーリエ変換', '1回の信号を1行ずつ書き込んだ表と、それを画像に変える計算。中心は明暗、外側は輪郭を決める。', 'k 空間：ずらし'],
+    ['k 空間・フーリエ変換', 'しま模様の一覧表。1点がしま模様1つで、その点の明るさが画像に含まれる量。全部重ねる計算（フーリエ変換）で画像に戻る。中心は明暗、外側は輪郭を決める。', 'k 空間：しま'],
   ]],
   ['撮り方で明るさが変わる（第5章）', [
     ['撮像時間', 'TR × 位相エンコード数 × 加算回数。高速 SE ではエコートレイン数で割る。', '1枚の画像'],
